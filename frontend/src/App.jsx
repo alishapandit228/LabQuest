@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { ClassroomsPage, ClassroomDetailPage } from './pages/ClassroomPages'
 import { WeeklyProgramsPage, ProgramDetailPage } from './pages/WeeklyProgramPages'
+import { IntegrityPage, IntegrityDetailPage } from './pages/IntegrityPages'
 import ProgressPage from './pages/ProgressPage'
 import AttendancePage from './pages/AttendancePage'
 import CodingWorkspacePage from './pages/CodingWorkspacePage'
@@ -14,8 +15,8 @@ import { LoginPage, RegisterPage, ForgotPasswordPage } from './pages/AuthPages'
 function RouteFocus() {
   const { pathname } = useLocation()
   useEffect(() => {
-    const titles = { '/login': 'Login', '/register': 'Registration', '/forgot-password': 'Forgot password', '/dashboard': 'Dashboard preview', '/attendance': 'Attendance preview', '/progress': 'Progress preview' }
-    document.title = `${titles[pathname] || (pathname.startsWith('/workspace/') ? 'Coding Workspace preview' : pathname.startsWith('/classrooms') ? 'Classrooms preview' : pathname.startsWith('/weekly-programs') ? 'Weekly Programs preview' : 'LabQuest')} · LabQuest`
+    const titles = { '/login': 'Login', '/register': 'Registration', '/forgot-password': 'Forgot password', '/dashboard': 'Dashboard preview', '/attendance': 'Attendance preview', '/progress': 'Progress preview', '/integrity': 'Smart Integrity preview' }
+    document.title = `${titles[pathname] || (pathname.startsWith('/integrity/') ? 'Integrity review preview' : pathname.startsWith('/workspace/') ? 'Coding Workspace preview' : pathname.startsWith('/classrooms') ? 'Classrooms preview' : pathname.startsWith('/weekly-programs') ? 'Weekly Programs preview' : 'LabQuest')} · LabQuest`
     document.querySelector('main')?.focus()
   }, [pathname])
   return null
@@ -52,6 +53,8 @@ export default function App() {
           <Route path="/workspace/:programId" element={<WorkspacePreview><CodingWorkspacePage /></WorkspacePreview>} />
           <Route path="/attendance" element={<WorkspacePreview><AttendancePage /></WorkspacePreview>} />
           <Route path="/progress" element={<WorkspacePreview><ProgressPage /></WorkspacePreview>} />
+          <Route path="/integrity" element={<WorkspacePreview><IntegrityPage /></WorkspacePreview>} />
+          <Route path="/integrity/:reviewId" element={<WorkspacePreview><IntegrityDetailPage /></WorkspacePreview>} />
           <Route path="*" element={<Navigate to="/login" replace />} />
         </Routes>
       </PreviewProvider>

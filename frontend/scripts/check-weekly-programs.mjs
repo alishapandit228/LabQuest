@@ -7,7 +7,7 @@ import { createServer } from 'vite'
 const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom' })
 try {
   const { validateProgram, removeCase } = await vite.ssrLoadModule('/src/components/programs/validation.js')
-  const valid = { classroom: 'programming-basics', week: '1', title: 'Sum', statement: 'Add', input: 'Two integers', output: 'Sum', constraints: 'Small integers', marks: '10' }
+  const valid = { classroom: 'programming-basics', week: '1', title: 'Sum', statement: 'Add', input: 'Two integers', output: 'Sum', constraints: 'Small integers', marks: '10', explanationPrompt: 'Explain your approach.' }
   const cases = [{ id: 1, visibility: 'public', input: '', output: '5', weight: '4' }, { id: 2, visibility: 'hidden', input: 'LOCAL_HIDDEN_INPUT', output: 'LOCAL_HIDDEN_OUTPUT', weight: '6' }]
   assert.deepEqual(validateProgram(valid, ['Python'], cases), {})
   for (const week of ['0', '-1', '1.5', 'Infinity']) assert.ok(validateProgram({ ...valid, week }, ['C'], cases).week)

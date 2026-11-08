@@ -3,7 +3,7 @@ import { classrooms } from '../classrooms/sampleData'
 
 export function validateProgram(values, selectedLanguages, cases) {
   const errors = {}
-  for (const key of ['classroom', 'week', 'title', 'statement', 'input', 'output', 'constraints', 'marks']) {
+  for (const key of ['classroom', 'week', 'title', 'statement', 'input', 'output', 'constraints', 'explanationPrompt', 'marks']) {
     if (!String(values[key] || '').trim()) errors[key] = 'This field is required.'
   }
   if (!classrooms.some((room) => room.id === values.classroom)) errors.classroom = 'Select a sample classroom.'

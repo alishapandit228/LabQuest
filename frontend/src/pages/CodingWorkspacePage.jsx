@@ -3,6 +3,8 @@ import { Link, useParams } from 'react-router-dom'
 import { classrooms } from '../components/classrooms/sampleData'
 import { createDrafts, findProgram, languageModes, supportedLanguages, updateDraft } from '../components/workspace/drafts'
 import ProblemPanel from '../components/workspace/ProblemPanel'
+import WorkspaceIntegrity from '../components/integrity/WorkspaceIntegrity'
+import useLocalIntegrity from '../components/integrity/useLocalIntegrity'
 import ResultsPanel from '../components/workspace/ResultsPanel'
 
 const CodeEditor = lazy(() => import('../components/workspace/CodeEditor'))
@@ -19,6 +21,7 @@ function ProgramWorkspace({ program }) {
   const allowed = supportedLanguages(program)
   const [language, setLanguage] = useState(allowed[0])
   const [drafts, setDrafts] = useState(() => createDrafts(allowed))
+  const integrity = useLocalIntegrity(drafts)
   const [panelWidth, setPanelWidth] = useState(42)
   const exitRef = useRef(null)
   const classroom = classrooms.find((room) => room.id === program.classroomId)
@@ -35,12 +38,13 @@ function ProgramWorkspace({ program }) {
           <a href="#editor-exit" className="inline-block text-sm text-violet-300 underline underline-offset-4" onClick={() => exitRef.current?.focus()}>Skip code editor</a>
         </div>
         <div aria-describedby="editor-help" className="min-w-0 bg-sidebar">
-          <EditorBoundary><Suspense fallback={<p role="status" className="h-[440px] p-6 text-sm">Loading code editor…</p>}><CodeEditor language={languageModes[language]} value={drafts[language]} onChange={(value) => setDrafts((current) => updateDraft(current, language, value))} onExit={() => exitRef.current?.focus()} /></Suspense></EditorBoundary>
+          <EditorBoundary><Suspense fallback={<p role="status" className="h-[440px] p-6 text-sm">Loading code editor…</p>}><CodeEditor onPaste={integrity.recordPaste} language={languageModes[language]} value={drafts[language]} onChange={(value) => setDrafts((current) => updateDraft(current, language, value))} onExit={() => exitRef.current?.focus()} /></Suspense></EditorBoundary>
         </div>
         <div className="space-y-3 p-5"><a id="editor-exit" ref={exitRef} href="#workspace-results" className="inline-block rounded text-sm text-violet-300 underline underline-offset-4">Go to console / results</a><div className="flex gap-3">{['Run', 'Submit'].map((label) => <button key={label} type="button" disabled aria-describedby="execution-help" className="cursor-not-allowed rounded-lg border border-slate-500 bg-slate-700 px-5 py-2 text-sm text-slate-400">{label}</button>)}</div><p id="execution-help" className="text-xs leading-5 text-slate-300">Run and Submit: Available after backend integration.</p></div>
       </section>
     </div>
     <ResultsPanel program={program} />
+    <WorkspaceIntegrity prompt={program.explanationPrompt} snapshots={integrity.snapshots} pasteEvents={integrity.pasteEvents} />
   </>
 }
 

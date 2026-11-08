@@ -4,7 +4,7 @@ import { languages } from './sampleData'
 import { removeCase, validateProgram } from './validation'
 
 const control = 'mt-2 w-full rounded-lg border border-slate-500 bg-background px-3 py-3 text-sm'
-const fields = [['week', 'Week number', 'number'], ['title', 'Program title'], ['statement', 'Problem statement', 'textarea'], ['input', 'Input format', 'textarea'], ['output', 'Output format', 'textarea'], ['constraints', 'Constraints', 'textarea'], ['instructions', 'Explanation / instructions (optional)', 'textarea'], ['marks', 'Total marks', 'number']]
+const fields = [['week', 'Week number', 'number'], ['title', 'Program title'], ['statement', 'Problem statement', 'textarea'], ['input', 'Input format', 'textarea'], ['output', 'Output format', 'textarea'], ['constraints', 'Constraints', 'textarea'], ['explanationPrompt', 'Faculty explanation prompt', 'textarea'], ['instructions', 'Explanation / instructions (optional)', 'textarea'], ['marks', 'Total marks', 'number']]
 
 export default function ProgramForm({ classroomId, onClose }) {
   const nextId = useRef(2)

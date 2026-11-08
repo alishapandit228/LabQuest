@@ -1,6 +1,6 @@
 import { NavLink } from 'react-router-dom'
 
-const navigation = ['Dashboard', 'Classrooms', 'Weekly Programs', 'Attendance', 'Progress']
+const navigation = ['Dashboard', 'Classrooms', 'Weekly Programs', 'Attendance', 'Progress', 'Smart Integrity']
 
 export default function Sidebar() {
   return (
@@ -29,8 +29,8 @@ function Navigation() {
     <ul className="space-y-2">
       {navigation.map((label, index) => (
         <li key={label}>
-          {index < 5 ? (
-            <NavLink to={["/dashboard", "/classrooms", "/weekly-programs", "/attendance", "/progress"][index]} className={({ isActive }) => `flex items-center gap-3 rounded-lg px-4 py-3 font-medium ${isActive ? "bg-primary/20 text-violet-200" : "text-slate-300 hover:bg-white/5"}`}>
+          {index < 6 ? (
+            <NavLink to={["/dashboard", "/classrooms", "/weekly-programs", "/attendance", "/progress", "/integrity"][index]} className={({ isActive }) => `flex items-center gap-3 rounded-lg px-4 py-3 font-medium ${isActive ? "bg-primary/20 text-violet-200" : "text-slate-300 hover:bg-white/5"}`}>
               <span aria-hidden="true" className="size-2 rounded-full bg-primary" />{label}
             </NavLink>
           ) : (
