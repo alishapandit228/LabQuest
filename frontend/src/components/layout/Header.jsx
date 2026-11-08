@@ -2,7 +2,7 @@ import { useLocation } from 'react-router-dom'
 
 export default function Header() {
   const { pathname } = useLocation()
-  const title = pathname.startsWith('/workspace/') ? 'Coding Workspace' : pathname.startsWith('/classrooms') ? 'Classrooms' : pathname.startsWith('/weekly-programs') ? 'Weekly Programs' : 'Dashboard'
+  const title = pathname === '/attendance' ? 'Attendance' : pathname.startsWith('/workspace/') ? 'Coding Workspace' : pathname.startsWith('/classrooms') ? 'Classrooms' : pathname.startsWith('/weekly-programs') ? 'Weekly Programs' : 'Dashboard'
   return (
     <header className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 px-6 py-5 sm:px-10">
       <div>

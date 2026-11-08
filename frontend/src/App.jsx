@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { ClassroomsPage, ClassroomDetailPage } from './pages/ClassroomPages'
 import { WeeklyProgramsPage, ProgramDetailPage } from './pages/WeeklyProgramPages'
+import AttendancePage from './pages/AttendancePage'
 import CodingWorkspacePage from './pages/CodingWorkspacePage'
 import PreviewProvider from './context/PreviewProvider'
 import Sidebar from './components/layout/Sidebar'
@@ -12,7 +13,7 @@ import { LoginPage, RegisterPage, ForgotPasswordPage } from './pages/AuthPages'
 function RouteFocus() {
   const { pathname } = useLocation()
   useEffect(() => {
-    const titles = { '/login': 'Login', '/register': 'Registration', '/forgot-password': 'Forgot password', '/dashboard': 'Dashboard preview' }
+    const titles = { '/login': 'Login', '/register': 'Registration', '/forgot-password': 'Forgot password', '/dashboard': 'Dashboard preview', '/attendance': 'Attendance preview' }
     document.title = `${titles[pathname] || (pathname.startsWith('/workspace/') ? 'Coding Workspace preview' : pathname.startsWith('/classrooms') ? 'Classrooms preview' : pathname.startsWith('/weekly-programs') ? 'Weekly Programs preview' : 'LabQuest')} · LabQuest`
     document.querySelector('main')?.focus()
   }, [pathname])
@@ -48,6 +49,7 @@ export default function App() {
           <Route path="/weekly-programs" element={<WorkspacePreview><WeeklyProgramsPage /></WorkspacePreview>} />
           <Route path="/weekly-programs/:programId" element={<WorkspacePreview><ProgramDetailPage /></WorkspacePreview>} />
           <Route path="/workspace/:programId" element={<WorkspacePreview><CodingWorkspacePage /></WorkspacePreview>} />
+          <Route path="/attendance" element={<WorkspacePreview><AttendancePage /></WorkspacePreview>} />
           <Route path="*" element={<Navigate to="/login" replace />} />
         </Routes>
       </PreviewProvider>
