@@ -1,3 +1,5 @@
+import { NavLink } from 'react-router-dom'
+
 const navigation = ['Dashboard', 'Classrooms', 'Weekly Programs', 'Attendance', 'Progress']
 
 export default function Sidebar() {
@@ -27,10 +29,10 @@ function Navigation() {
     <ul className="space-y-2">
       {navigation.map((label, index) => (
         <li key={label}>
-          {index === 0 ? (
-            <a href="#main-content" aria-current="page" className="flex items-center gap-3 rounded-lg bg-primary/20 px-4 py-3 font-medium text-violet-200">
+          {index < 2 ? (
+            <NavLink to={index === 0 ? "/dashboard" : "/classrooms"} className={({ isActive }) => `flex items-center gap-3 rounded-lg px-4 py-3 font-medium ${isActive ? "bg-primary/20 text-violet-200" : "text-slate-300 hover:bg-white/5"}`}>
               <span aria-hidden="true" className="size-2 rounded-full bg-primary" />{label}
-            </a>
+            </NavLink>
           ) : (
             <span aria-disabled="true" className="flex items-center justify-between gap-2 rounded-lg px-4 py-3 text-sm text-slate-400">
               {label}<span className="text-[10px] text-slate-500">Soon</span>
