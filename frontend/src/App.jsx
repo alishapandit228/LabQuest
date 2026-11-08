@@ -1,8 +1,21 @@
+import { useEffect } from 'react'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import Sidebar from './components/layout/Sidebar'
 import Header from './components/layout/Header'
 import Dashboard from './components/dashboard/Dashboard'
+import { LoginPage, RegisterPage, ForgotPasswordPage } from './pages/AuthPages'
 
-export default function App() {
+function RouteFocus() {
+  const { pathname } = useLocation()
+  useEffect(() => {
+    const titles = { '/login': 'Login', '/register': 'Registration', '/forgot-password': 'Forgot password', '/dashboard': 'Dashboard preview' }
+    document.title = `${titles[pathname] || 'LabQuest'} · LabQuest`
+    document.querySelector('main')?.focus()
+  }, [pathname])
+  return null
+}
+
+function DashboardPreview() {
   return (
     <>
       <a href="#main-content" className="sr-only fixed top-3 left-3 z-50 rounded-lg bg-primary px-4 py-3 text-white focus:not-sr-only">Skip to main content</a>
@@ -12,5 +25,21 @@ export default function App() {
         <Dashboard />
       </div>
     </>
+  )
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <RouteFocus />
+      <Routes>
+        <Route path="/" element={<Navigate to="/login" replace />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/dashboard" element={<DashboardPreview />} />
+        <Route path="*" element={<Navigate to="/login" replace />} />
+      </Routes>
+    </BrowserRouter>
   )
 }
