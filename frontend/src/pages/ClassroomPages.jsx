@@ -1,20 +1,15 @@
-import { createContext, useContext, useState } from 'react'
+import { useState } from 'react'
+import { usePreviewRole } from '../context/PreviewContext'
 import { Link, useParams } from 'react-router-dom'
 import { classrooms } from '../components/classrooms/sampleData'
 import { CreateClassroomForm, InviteStudents } from '../components/classrooms/PreviewForms'
-
-const PreviewContext = createContext(null)
-export function ClassroomPreviewProvider({ children }) {
-  const [role, setRole] = useState('student')
-  return <PreviewContext.Provider value={{ role, setRole }}>{children}</PreviewContext.Provider>
-}
 
 function PreviewNotice() {
   return <p className="my-6 rounded-lg border border-primary/30 bg-primary/10 p-4 text-sm leading-6 text-violet-200">Local sample data · UI preview only. No live enrollment or permissions. Students will join through faculty-issued, expiring, email-bound invitations after backend integration.</p>
 }
 
 export function ClassroomsPage() {
-  const { role, setRole } = useContext(PreviewContext)
+  const { role, setRole } = usePreviewRole()
   const [empty, setEmpty] = useState(false)
   const [createOpen, setCreateOpen] = useState(false)
   return (
@@ -35,7 +30,7 @@ export function ClassroomsPage() {
 
 export function ClassroomDetailPage() {
   const { classroomId } = useParams()
-  const { role } = useContext(PreviewContext)
+  const { role } = usePreviewRole()
   const room = classrooms.find((item) => item.id === classroomId)
   return (
     <main id="main-content" tabIndex={-1} className="mx-auto max-w-5xl px-6 py-8 sm:px-10">
@@ -44,7 +39,7 @@ export function ClassroomDetailPage() {
         <h1 className="mt-6 text-3xl font-bold">{room.name}</h1><PreviewNotice />
         <section className="rounded-2xl border border-white/10 bg-card p-6"><h2 className="text-xl font-semibold">Overview</h2><p className="mt-3 leading-7 text-slate-300">{room.description}</p><dl className="mt-5 grid gap-4 text-sm sm:grid-cols-2">{[['Course code', room.code], ['Faculty', room.faculty], ['Section', room.section], ['Semester', room.semester], ['Status', room.status], ['Enrollment', `${room.members.length} sample students`]].map(([label, value]) => <div key={label}><dt className="text-slate-400">{label}</dt><dd className="mt-1 font-medium">{value}</dd></div>)}</dl></section>
         <section className="mt-6 rounded-2xl border border-white/10 bg-card p-6"><h2 className="text-xl font-semibold">Students / members · Sample only</h2><ul className="mt-4 divide-y divide-white/10">{room.members.map((name) => <li key={name} className="py-3 text-sm text-slate-300">{name}</li>)}</ul></section>
-        <section className="my-6 rounded-2xl border border-dashed border-slate-500 p-6"><h2 className="text-xl font-semibold">Weekly lab programs</h2><p className="mt-3 text-sm text-slate-400">Placeholder only. Weekly lab programs are not implemented yet.</p></section>
+        <section className="my-6 rounded-2xl border border-dashed border-slate-500 p-6"><h2 className="text-xl font-semibold">Weekly lab programs</h2><p className="mt-3 text-sm text-slate-400">Explore weekly assignments using local sample data.</p><Link to={`/weekly-programs?classroom=${room.id}`} className="mt-4 inline-block text-sm text-violet-300 underline underline-offset-4">View Weekly Programs →</Link></section>
         {role === 'faculty' && <InviteStudents />}
       </>}
     </main>

@@ -1,6 +1,8 @@
 import { useEffect } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import { ClassroomPreviewProvider, ClassroomsPage, ClassroomDetailPage } from './pages/ClassroomPages'
+import { ClassroomsPage, ClassroomDetailPage } from './pages/ClassroomPages'
+import { WeeklyProgramsPage, ProgramDetailPage } from './pages/WeeklyProgramPages'
+import PreviewProvider from './context/PreviewProvider'
 import Sidebar from './components/layout/Sidebar'
 import Header from './components/layout/Header'
 import Dashboard from './components/dashboard/Dashboard'
@@ -10,7 +12,7 @@ function RouteFocus() {
   const { pathname } = useLocation()
   useEffect(() => {
     const titles = { '/login': 'Login', '/register': 'Registration', '/forgot-password': 'Forgot password', '/dashboard': 'Dashboard preview' }
-    document.title = `${titles[pathname] || (pathname.startsWith('/classrooms') ? 'Classrooms preview' : 'LabQuest')} · LabQuest`
+    document.title = `${titles[pathname] || (pathname.startsWith('/classrooms') ? 'Classrooms preview' : pathname.startsWith('/weekly-programs') ? 'Weekly Programs preview' : 'LabQuest')} · LabQuest`
     document.querySelector('main')?.focus()
   }, [pathname])
   return null
@@ -32,7 +34,7 @@ function WorkspacePreview({ children }) {
 export default function App() {
   return (
     <BrowserRouter>
-      <ClassroomPreviewProvider>
+      <PreviewProvider>
         <RouteFocus />
         <Routes>
           <Route path="/" element={<Navigate to="/login" replace />} />
@@ -42,9 +44,11 @@ export default function App() {
           <Route path="/dashboard" element={<WorkspacePreview><Dashboard /></WorkspacePreview>} />
           <Route path="/classrooms" element={<WorkspacePreview><ClassroomsPage /></WorkspacePreview>} />
           <Route path="/classrooms/:classroomId" element={<WorkspacePreview><ClassroomDetailPage /></WorkspacePreview>} />
+          <Route path="/weekly-programs" element={<WorkspacePreview><WeeklyProgramsPage /></WorkspacePreview>} />
+          <Route path="/weekly-programs/:programId" element={<WorkspacePreview><ProgramDetailPage /></WorkspacePreview>} />
           <Route path="*" element={<Navigate to="/login" replace />} />
         </Routes>
-      </ClassroomPreviewProvider>
+      </PreviewProvider>
     </BrowserRouter>
   )
 }
