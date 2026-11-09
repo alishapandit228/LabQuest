@@ -158,7 +158,7 @@ def test_users_migration_roundtrip():
     engine = create_engine('sqlite://')
     with engine.begin() as connection:
         config = Config('alembic.ini'); config.attributes['connection'] = connection
-        command.upgrade(config, 'head')
+        command.upgrade(config, '0002_users')
         assert 'users' in inspect(connection).get_table_names()
         assert connection.exec_driver_sql('SELECT version_num FROM alembic_version').scalar() == '0002_users'
         command.downgrade(config, '0001_foundation')

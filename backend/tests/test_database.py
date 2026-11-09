@@ -27,10 +27,10 @@ def test_session_cleanup(failure):
 def test_alembic_baseline_and_offline_roundtrip(tmp_path):
     config = Config('alembic.ini')
     script = ScriptDirectory.from_config(config)
-    assert script.get_current_head() == '0002_users'
+    assert script.get_current_head() == '0003_classrooms'
     revision = script.get_revision('0001_foundation')
     assert revision.down_revision is None
-    assert set(Base.metadata.tables) == {'users'}
+    assert set(Base.metadata.tables) == {'users', 'classrooms', 'classroom_memberships'}
     # Execute empty migration functions in offline PostgreSQL mode, not a live DB.
     with (tmp_path / 'migration.sql').open('w') as output:
         config.output_buffer = output
