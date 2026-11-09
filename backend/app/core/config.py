@@ -15,8 +15,27 @@ class Settings(BaseSettings):
         hide_input_in_errors=True,
     )
     app_env: Literal['development', 'test', 'production'] = 'development'
+    jwt_secret: SecretStr
+    jwt_issuer: str = Field(default='labquest-api', min_length=1, max_length=120)
+    jwt_expire_minutes: int = Field(default=30, ge=1, le=60)
+    allow_faculty_registration: bool = False
     database_url: SecretStr
     cors_origins: Annotated[list[str], NoDecode] = Field(default_factory=list)
+
+    @field_validator('jwt_secret')
+    @classmethod
+    def validate_jwt_secret(cls, value: SecretStr) -> SecretStr:
+        raw = value.get_secret_value()
+        if len(raw.encode('utf-8')) < 32 or 'CHANGE_ME' in raw or 'placeholder' in raw.lower():
+            raise ValueError('JWT_SECRET must be a generated secret of at least 32 bytes; placeholders are not allowed')
+        return value
+
+    @field_validator('allow_faculty_registration')
+    @classmethod
+    def restrict_faculty_registration(cls, value, info):
+        if value and info.data.get('app_env') == 'production':
+            raise ValueError('Faculty self-registration must be disabled in production')
+        return value
 
     @field_validator('database_url')
     @classmethod
