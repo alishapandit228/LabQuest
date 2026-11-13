@@ -1,12 +1,13 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import HTTPException, APIRouter, Depends, Query, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_current_user, require_role
 from app.db.session import get_db
+from app.models.assignment import Assignment
 from app.models.classroom import Classroom, ClassroomMembership
 from app.models.user import User
 from app.schemas.classroom import ClassroomCreate, ClassroomPatch, ClassroomResponse, JoinInput, StudentResponse
@@ -64,6 +65,8 @@ def edit(classroom_id: UUID, data: ClassroomPatch, db: Database, user: Faculty, 
 @router.delete('/{classroom_id}', status_code=204)
 def delete(classroom_id: UUID, db: Database, user: Faculty):
     classroom = service.owned_classroom(db, classroom_id, user.id)
+    if db.scalar(select(Assignment.id).where(Assignment.classroom_id == classroom_id).limit(1)) is not None:
+        raise HTTPException(409, 'Delete classroom assignments explicitly before deleting the classroom')
     db.delete(classroom)
     db.commit()
     return Response(status_code=204)

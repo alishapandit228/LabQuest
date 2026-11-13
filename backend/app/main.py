@@ -5,6 +5,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.routes.assignments import router as assignments_router
 from app.api.routes.classrooms import router as classrooms_router
 from app.api.routes.auth import router as auth_router
 from app.api.routes.health import router
@@ -34,7 +35,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.session_factory = build_session_factory(engine)
     app.add_middleware(
         CORSMiddleware, allow_origins=settings.cors_origins,
-        allow_credentials=False, allow_methods=['GET', 'POST', 'PATCH', 'DELETE'], allow_headers=['Accept', 'Content-Type', 'Authorization'],
+        allow_credentials=False, allow_methods=['GET', 'POST', 'PUT', 'PATCH', 'DELETE'], allow_headers=['Accept', 'Content-Type', 'Authorization'],
     )
     @app.exception_handler(RequestValidationError)
     async def safe_validation_error(request, exc):
@@ -44,6 +45,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             for error in exc.errors()
         ]})
 
+    app.include_router(assignments_router, prefix='/api/v1')
     app.include_router(classrooms_router, prefix='/api/v1')
     app.include_router(auth_router, prefix='/api/v1')
     app.include_router(router, prefix='/api/v1')

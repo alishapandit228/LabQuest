@@ -1,7 +1,7 @@
 # LabQuest backend foundation
 
 Backend foundation and authentication: FastAPI, synchronous SQLAlchemy 2, Psycopg 3, PostgreSQL,
-and Alembic. Frontend-backend integration has **not** started. Users, classrooms, and classroom memberships are implemented; no weekly-program APIs, workers, or execution services.
+and Alembic. Frontend-backend integration has **not** started. Users, classrooms, memberships, weekly assignments, and programs are implemented; no workers or execution services.
 
 ## Prerequisites and Windows PowerShell setup
 
@@ -322,3 +322,130 @@ These checks do not establish live PostgreSQL lock/concurrency behavior. Live
 PostgreSQL migration/API checks must be performed locally if no server is available
 in the cloud environment. No frontend integration, weekly program APIs, attendance,
 grading, execution, or email delivery is part of this step.
+
+## Phase 3.4: weekly assignments and programs
+
+Migration head is **`0004_assignments`**, following `0003_classrooms`. No earlier
+migration was changed. Tables: `assignments`, `programs`, `reference_solutions`,
+`test_cases`. UUIDs, parent indexes, positive week/mark checks, solution language
+constraints, and unique per-program reference languages are enforced in the schema.
+Assignments have created/updated timestamps; nested edits update the parent timestamp.
+Multiple assignments in a week are permitted. Programs have contiguous zero-based
+positions, maintained by the API under classroom/assignment locks.
+
+All routes below are under `/api/v1`, require an active JWT-authenticated user,
+and use current database roles. Faculty can manage only owned classrooms; students
+can read only joined classrooms and published assignments. Inaccessible, draft,
+unknown, or mismatched-parent resources return 404. Wrong-role writes return 403;
+unauthenticated requests return 401. Hidden content is faculty-only.
+
+| Method | Path | Behavior |
+| --- | --- | --- |
+| POST | `/classrooms/{classroom_id}/assignments` | Faculty creates a draft |
+| GET | `/classrooms/{classroom_id}/assignments` | Owned/enrolled classroom assignments; students see published only |
+| GET | `/assignments/{id}` | Assignment and ordered programs; role-specific safe response |
+| PATCH | `/assignments/{id}` | Faculty edits week_number/title/description of a draft |
+| DELETE | `/assignments/{id}` | Faculty explicitly deletes assignment and its child programs/solutions/tests |
+| POST | `/assignments/{id}/programs` | Faculty appends a program |
+| PUT | `/assignments/{id}/programs/{program_id}` | Faculty replaces program content, solution collection and test-case collection |
+| DELETE | `/assignments/{id}/programs/{program_id}` | Faculty deletes program and compacts ordering |
+| POST | `/assignments/{id}/reorder` | Faculty supplies every existing program ID exactly once |
+| POST | `/assignments/{id}/publish` | Faculty validates and publishes |
+| POST | `/assignments/{id}/unpublish` | Faculty restores draft status |
+
+Listing uses `limit` (default 50, max 100) and `offset`. At most 100 programs per
+assignment and 100 cases per program. Unknown request fields are rejected. Explicit
+publish/unpublish actions are required; clients cannot set owner, classroom, position,
+or publication status through content bodies. Published content is read-only: edits,
+program replacement/deletion and reorder return 409 until the faculty unpublishes.
+
+### Example request bodies
+
+Create a draft:
+
+```json
+{"week_number":1,"title":"Week 1: fundamentals","description":"Practice integer addition."}
+```
+
+Add a program (or use this complete body with PUT to edit it):
+
+```json
+{
+  "title":"Sum of integers",
+  "problem_statement":"Read two integers and output their sum.",
+  "hints":"Use the addition operator.",
+  "allowed_languages":["Python"],
+  "marks":"10.00",
+  "reference_solutions":[{"language":"Python","code":"a, b = map(int, input().split())\nprint(a + b)"}],
+  "test_cases":[
+    {"input":"2 3","expected_output":"5","visibility":"public","marks":"4.00"},
+    {"input":"-3 8","expected_output":"5","visibility":"private","marks":"6.00"}
+  ]
+}
+```
+
+The example values are documentation fixtures, not secrets. Faculty responses
+include these private fields; student responses have **no reference_solutions
+property** and contain **only public** test cases, including their sample expected
+outputs. Private-case inputs, outputs and weights are never selected into student
+DTOs. If all cases are private, the student receives an empty test_cases list.
+Neither responses nor errors include another classroom's private information.
+All successful assignment/content responses use `Cache-Control: no-store`.
+
+Allowed languages are exactly `C`, `C++`, `Java`, `Python`, without duplicates.
+Solutions are unique per language and must belong to the program's permitted languages.
+Code whitespace and test input/output are preserved. Empty input/output are allowed.
+PUT is a **full replacement**, not a partial update: sending empty or omitted
+reference_solutions/test_cases removes the corresponding stored collection. Use PUT
+to add, edit or remove individual collection entries while including the other entries
+you intend to retain. Replacement is transactional and available only in draft state.
+Child case/solution IDs are internal; the MVP exposes collections rather than separate
+case/solution CRUD routes. No additional dependencies were introduced.
+
+PATCH example: `{"title":"Updated week title","description":"Updated instructions"}`.
+Reorder example: `{"program_ids":["<second program UUID>","<first program UUID>"]}`.
+Publish/unpublish require no body. Successful creates return 201, deletes return 204,
+validation failures return 422, and editing published content returns 409.
+
+### Publication rules and scope
+
+A published assignment must contain at least one program. Every program needs its
+question, permitted languages, a nonblank reference solution for **every** permitted
+language, and at least one test case. All case weights must be positive decimals
+with at most two decimal places. Program marks are optional; when supplied, weights
+must sum exactly to that value (decimal arithmetic). When omitted, positive test
+weights define the available grading allocation without storing an aggregate score.
+Drafts may omit solutions/tests or have mismatched totals until publication validation.
+No code is compiled, run, or checked for correctness; publication validates structure,
+not solution correctness. No execution, grading, submissions, attendance, email,
+WebSockets, or frontend integration is implemented.
+
+Assignment deletion cascades only through its owned program/solution/test data.
+A classroom with assignments now returns **409** on classroom deletion; the faculty
+must explicitly delete its assignments first. This preserves course content instead
+of silently cascading new data. Existing empty-classroom deletion still works.
+Downgrading `0004_assignments` removes these four tables and their data; never downgrade
+shared/real databases without a reviewed backup. Users/classrooms/memberships remain.
+
+### Local verification (PowerShell)
+
+From the repository checkout, retain the existing ignored `.env` with DATABASE_URL
+and JWT_SECRET. No new environment settings are required:
+
+```powershell
+git pull --ff-only origin main
+cd backend
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m alembic upgrade head
+.\.venv\Scripts\python.exe -m alembic current
+.\.venv\Scripts\python.exe -m pytest
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
+```
+
+Confirm revision `0004_assignments`. Use `/docs` in development to authorize a faculty
+JWT, create a classroom and draft, append a program using the body above, publish, then
+use an enrolled student's token to inspect the published response. Verify no private
+cases or solutions appear, and that draft/other-classroom access returns 404. See the
+prior classroom section for creating/enrolling test accounts. Avoid using real student
+data for local verification. Tests use isolated SQLite databases plus offline PostgreSQL
+migration compilation; these do not replace live PostgreSQL concurrency/migration checks.
