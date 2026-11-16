@@ -60,8 +60,17 @@ class SolutionInput(StrictInput):
 class CaseInput(StrictInput):
     input: str = Field(default='', max_length=100000)
     expected_output: str = Field(max_length=100000)
-    visibility: Literal['public', 'private']
+    visibility: Literal['public', 'private'] = Field(
+        description="Use public for student-visible samples; hidden is accepted as an alias for private. Responses use private.",
+    )
     marks: Marks
+
+    @field_validator('visibility', mode='before', json_schema_input_type=Literal['public', 'private', 'hidden'])
+    @classmethod
+    def normalize_visibility(cls, value):
+        # Preserve the existing database constraint and existing API clients.
+        # Never normalize an unknown value to public.
+        return 'private' if value == 'hidden' else value
 
 
 class ProgramInput(StrictInput):

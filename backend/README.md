@@ -325,6 +325,38 @@ grading, execution, or email delivery is part of this step.
 
 ## Phase 3.4: weekly assignments and programs
 
+### Visibility compatibility and authentication diagnostics (17 November 2026)
+
+Test-case requests accept `public`, `private`, and `hidden`. `hidden` is an alias
+normalized to `private` before persistence. Responses retain the canonical values
+`public` and `private`. This fixes the reported `hidden` validation 422 without
+changing existing rows, migrations, or clients. Students still receive only public
+cases and never reference solutions. Faculty can view both kinds. No migration is
+needed for this change. Cases temporarily created as public must be reviewed by
+their faculty owner; they cannot be automatically identified as intended hidden cases.
+
+Login does not automatically authorize later Swagger requests. Copy only the
+`access_token` value from `/api/v1/auth/login` into Swagger's **Authorize** Bearer
+field (without adding a second `Bearer` prefix). API clients must send
+`Authorization: Bearer <access_token>` on every protected request. Tokens expire
+after 30 minutes by default; obtain a fresh token if expired.
+
+The new login-to-assignment regression exercises student and faculty HTTP login,
+`/auth/me`, enrollment, publication and private-data filtering. It also checks that
+missing, malformed, duplicated-prefix and expired tokens return 401. This does not
+prove which condition caused a historical request on a different local server.
+
+For read-only diagnostics against your local API, run from `backend`:
+
+```powershell
+.\.venv\Scripts\python.exe scripts/diagnose_student_auth.py
+```
+
+Enter student credentials privately at the prompts. The script never prints the
+password or JWT, never changes enrollment/assignments, and only connects to loopback.
+Share its status-only output if the original 401 remains. Do not share `.env` files,
+tokens or passwords. See `docs/TECHNICAL_AUDIT.md` and `docs/PROGRESS.md` at repo root.
+
 Migration head is **`0004_assignments`**, following `0003_classrooms`. No earlier
 migration was changed. Tables: `assignments`, `programs`, `reference_solutions`,
 `test_cases`. UUIDs, parent indexes, positive week/mark checks, solution language
