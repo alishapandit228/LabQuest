@@ -39,7 +39,7 @@ def main():
         except HTTPError as error:
             status, data = error.code, None
             error.close()
-        print(f'{req.method} {path}: HTTP {status}')
+        print(f'{req.get_method()} {path}: HTTP {status}')
         return status, data
 
     email = input('Student email (not included in report): ').strip()
