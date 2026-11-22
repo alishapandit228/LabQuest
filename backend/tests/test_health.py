@@ -50,7 +50,7 @@ def test_development_docs_and_explicit_cors():
         allowed = client.get('/api/v1/health', headers={'Origin': 'http://localhost:5175'})
         denied = client.get('/api/v1/health', headers={'Origin': 'https://untrusted.example'})
         assert allowed.headers['access-control-allow-origin'] == 'http://localhost:5175'
-        assert 'access-control-allow-credentials' not in allowed.headers
+        assert allowed.headers['access-control-allow-credentials'] == 'true'
         assert 'access-control-allow-origin' not in denied.headers
 
 

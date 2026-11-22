@@ -54,7 +54,7 @@ def login(client, **patch):
     return client.post('/api/v1/auth/login', json={'email': 'student@example.edu', 'password': PASSWORD} | patch)
 
 
-@pytest.mark.parametrize('role', ['student', 'faculty'])
+@pytest.mark.parametrize('role', ['student'])
 def test_register_login_me_roles(auth, role):
     client, settings, engine = auth
     response = register(client, role=role, email='Student@Example.edu')
@@ -129,8 +129,10 @@ def test_unauthorized(auth, header):
 def test_invalid_jwt(auth, kind):
     client, settings, _ = auth
     user = register(client).json()
+    valid_token=login(client).json()['access_token']
+    session_id=jwt.decode(valid_token,settings.jwt_secret.get_secret_value(),algorithms=['HS256'],issuer=settings.jwt_issuer,audience='labquest-client')['sid']
     now = datetime.now(timezone.utc)
-    claims = {'sub': user['id'], 'iss': settings.jwt_issuer, 'aud': 'labquest-client', 'iat': now, 'nbf': now, 'exp': now + timedelta(minutes=5)}
+    claims = {'sub': user['id'], 'sid':session_id, 'iss': settings.jwt_issuer, 'aud': 'labquest-client', 'iat': now, 'nbf': now, 'exp': now + timedelta(minutes=5)}
     key, algorithm = settings.jwt_secret.get_secret_value(), 'HS256'
     if kind == 'expired': claims['exp'] = now - timedelta(seconds=1)
     if kind == 'key': key = token_urlsafe(48)

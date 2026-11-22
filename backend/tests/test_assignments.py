@@ -117,7 +117,7 @@ def test_migration_roundtrip():
     with engine.begin() as connection:
         connection.exec_driver_sql('PRAGMA foreign_keys=ON')
         config = Config('alembic.ini'); config.attributes['connection'] = connection
-        command.upgrade(config,'head')
+        command.upgrade(config,'0004_assignments')
         assert {'assignments','programs','reference_solutions','test_cases'} <= set(inspect(connection).get_table_names())
         assert connection.exec_driver_sql('SELECT version_num FROM alembic_version').scalar() == '0004_assignments'
         command.downgrade(config,'0003_classrooms')

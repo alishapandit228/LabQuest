@@ -80,10 +80,10 @@ def publish_errors(db, assignment):
 
 def serialize(db, assignment, user):
     faculty = user.role == 'faculty'
-    payload = {key: getattr(assignment, key) for key in ['id', 'classroom_id', 'week_number', 'title', 'description', 'status', 'created_at', 'updated_at']}
+    payload = {key: getattr(assignment, key) for key in ['id', 'classroom_id', 'week_number', 'title', 'description', 'deadline', 'status', 'created_at', 'updated_at']}
     payload['programs'] = []
     for program in program_list(db, assignment.id):
-        data = {key: getattr(program, key) for key in ['id', 'title', 'problem_statement', 'hints', 'allowed_languages', 'position', 'marks']}
+        data = {key: getattr(program, key) for key in ['id', 'title', 'problem_statement', 'input_format', 'output_format', 'constraints', 'explanation_prompt', 'hints', 'allowed_languages', 'position', 'marks']}
         query = select(TestCase).where(TestCase.program_id == program.id)
         if not faculty:
             query = query.where(TestCase.visibility == 'public')
@@ -92,3 +92,12 @@ def serialize(db, assignment, user):
             data['reference_solutions'] = [{'language': solution.language, 'code': solution.code} for solution in db.scalars(select(ReferenceSolution).where(ReferenceSolution.program_id == program.id).order_by(ReferenceSolution.language)).all()]
         payload['programs'].append(data)
     return (FacultyAssignment if faculty else StudentAssignment)(**payload)
+
+
+def protect_learning_records(db, assignment_id, program_id=None):
+    from app.models.mvp import Draft, Submission
+    for model in (Draft, Submission):
+        query=select(model.id).join(Program,Program.id==model.program_id).where(Program.assignment_id==assignment_id)
+        if program_id is not None: query=query.where(Program.id==program_id)
+        if db.scalar(query.limit(1)) is not None:
+            raise HTTPException(status_code=409,detail='Student learning records exist; preserve this question or assignment and create a new one instead')

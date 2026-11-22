@@ -16,6 +16,7 @@ class StrictInput(BaseModel):
 class AssignmentCreate(StrictInput):
     week_number: int = Field(gt=0, le=1000, strict=True)
     title: str = Field(min_length=1, max_length=160)
+    deadline: datetime | None = None
     description: str = Field(default='', max_length=20000)
 
     @field_validator('title')
@@ -67,6 +68,10 @@ class CaseInput(StrictInput):
 class ProgramInput(StrictInput):
     title: str = Field(min_length=1, max_length=160)
     problem_statement: str = Field(min_length=1, max_length=50000)
+    input_format: str = Field(default='', max_length=10000)
+    output_format: str = Field(default='', max_length=10000)
+    constraints: str = Field(default='', max_length=10000)
+    explanation_prompt: str = Field(default='Explain your algorithm and its complexity.', min_length=1, max_length=2000)
     hints: str = Field(default='', max_length=10000)
     allowed_languages: list[Language] = Field(min_length=1, max_length=4)
     marks: Marks | None = None
@@ -98,6 +103,10 @@ class StudentProgram(BaseModel):
     id: UUID
     title: str
     problem_statement: str
+    input_format: str
+    output_format: str
+    constraints: str
+    explanation_prompt: str
     hints: str
     allowed_languages: list[Language]
     position: int
@@ -115,6 +124,7 @@ class StudentAssignment(BaseModel):
     week_number: int
     title: str
     description: str
+    deadline: datetime | None
     status: Literal['draft', 'published']
     created_at: datetime
     updated_at: datetime

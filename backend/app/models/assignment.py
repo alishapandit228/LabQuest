@@ -16,6 +16,7 @@ class Assignment(Base):
     week_number: Mapped[int]
     title: Mapped[str] = mapped_column(String(160))
     description: Mapped[str] = mapped_column(Text, default='')
+    deadline: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     status: Mapped[str] = mapped_column(String(16), default='draft', server_default='draft')
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
@@ -28,6 +29,10 @@ class Program(Base):
     assignment_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('assignments.id', ondelete='CASCADE'), index=True)
     title: Mapped[str] = mapped_column(String(160))
     problem_statement: Mapped[str] = mapped_column(Text)
+    input_format: Mapped[str] = mapped_column(Text, default='')
+    output_format: Mapped[str] = mapped_column(Text, default='')
+    constraints: Mapped[str] = mapped_column(Text, default='')
+    explanation_prompt: Mapped[str] = mapped_column(Text, default='Explain your algorithm and its complexity.')
     hints: Mapped[str] = mapped_column(Text, default='')
     allowed_languages: Mapped[list[str]] = mapped_column(JSON)
     position: Mapped[int]

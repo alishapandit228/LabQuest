@@ -19,8 +19,24 @@ class Settings(BaseSettings):
     jwt_issuer: str = Field(default='labquest-api', min_length=1, max_length=120)
     jwt_expire_minutes: int = Field(default=30, ge=1, le=60)
     allow_faculty_registration: bool = False
+    public_origin: str = 'http://localhost:5173'
+    cookie_secure: bool = True
+    sandbox_image: str = 'labquest-sandbox:local'
+    docker_host: str = 'unix:///var/run/docker.sock'
+    smtp_host: str = ''
+    smtp_port: int = Field(default=587,ge=1,le=65535)
+    smtp_user: str = ''
+    smtp_password: SecretStr = SecretStr('')
+    smtp_sender: str = ''
     database_url: SecretStr
     cors_origins: Annotated[list[str], NoDecode] = Field(default_factory=list)
+
+    @field_validator('public_origin')
+    @classmethod
+    def validate_public_origin(cls,value):
+        origins=cls.parse_origins([value])
+        if len(origins)!=1:raise ValueError('PUBLIC_ORIGIN must be one explicit HTTP(S) origin')
+        return origins[0]
 
     @field_validator('jwt_secret')
     @classmethod

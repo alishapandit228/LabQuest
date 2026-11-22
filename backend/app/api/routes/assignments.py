@@ -57,6 +57,7 @@ def edit(assignment_id: UUID, data: AssignmentPatch, db: Database, user: Faculty
 @router.delete('/assignments/{assignment_id}', status_code=204)
 def delete(assignment_id: UUID, db: Database, user: Faculty):
     item = service.get_assignment(db, assignment_id, user, write=True)
+    service.protect_learning_records(db,item.id)
     db.delete(item); db.commit()
     return Response(status_code=204)
 
@@ -93,6 +94,7 @@ def replace_program(assignment_id: UUID, program_id: UUID, data: ProgramInput, d
 def delete_program(assignment_id: UUID, program_id: UUID, db: Database, user: Faculty):
     item = service.get_assignment(db, assignment_id, user, write=True)
     service.require_draft(item)
+    service.protect_learning_records(db,item.id,program_id)
     db.delete(service.get_program(db, item, program_id)); db.flush()
     for position, program in enumerate(service.program_list(db, item.id)): program.position = position
     item.updated_at = datetime.now(timezone.utc)
@@ -119,7 +121,11 @@ def publish(assignment_id: UUID, db: Database, user: Faculty, response: Response
     item = service.get_assignment(db, assignment_id, user, write=True)
     errors = service.publish_errors(db, item)
     if errors: raise HTTPException(422, detail=errors)
-    item.status = 'published'; db.commit(); db.refresh(item)
+    from app.api.routes.portal import notify_class, audit
+    item.status = 'published'
+    notify_class(db,item.classroom_id,'A weekly assignment has been published.',f'/assignments/{item.id}')
+    audit(db,user,'assignment.publish',item.id)
+    db.commit(); db.refresh(item)
     no_cache(response)
     return service.serialize(db, item, user)
 

@@ -3,8 +3,13 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import SQLAlchemyError
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.routes.invitations import router as invitations_router
+from app.api.routes.portal import router as portal_router
+from app.api.routes.recovery import router as recovery_router
+from app.core.rate_limit import install_rate_limit
 from app.api.routes.assignments import router as assignments_router
 from app.api.routes.classrooms import router as classrooms_router
 from app.api.routes.auth import router as auth_router
@@ -35,8 +40,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.session_factory = build_session_factory(engine)
     app.add_middleware(
         CORSMiddleware, allow_origins=settings.cors_origins,
-        allow_credentials=False, allow_methods=['GET', 'POST', 'PUT', 'PATCH', 'DELETE'], allow_headers=['Accept', 'Content-Type', 'Authorization'],
+        allow_credentials=True, allow_methods=['GET', 'POST', 'PUT', 'PATCH', 'DELETE'], allow_headers=['Accept', 'Content-Type', 'Authorization', 'X-CSRF-Token'],
     )
+    @app.middleware('http')
+    async def safe_response_headers(request,call_next):
+        response=await call_next(request)
+        if request.url.path.startswith('/api/'):
+            response.headers['Cache-Control']='no-store'
+            response.headers['X-Content-Type-Options']='nosniff'
+        return response
+
+    @app.exception_handler(SQLAlchemyError)
+    async def safe_database_error(request,exc):
+        # Database exceptions may contain bound parameters; never render/log them.
+        return JSONResponse(status_code=503,content={'detail':'Database operation unavailable; retry or contact your administrator'})
+
     @app.exception_handler(RequestValidationError)
     async def safe_validation_error(request, exc):
         # FastAPI's default validation response includes raw input, potentially passwords.
@@ -45,6 +63,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             for error in exc.errors()
         ]})
 
+    install_rate_limit(app)
+    app.include_router(invitations_router, prefix='/api/v1')
+    app.include_router(portal_router, prefix='/api/v1')
+    app.include_router(recovery_router, prefix='/api/v1')
     app.include_router(assignments_router, prefix='/api/v1')
     app.include_router(classrooms_router, prefix='/api/v1')
     app.include_router(auth_router, prefix='/api/v1')

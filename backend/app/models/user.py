@@ -10,7 +10,7 @@ from app.db.base import Base
 class User(Base):
     __tablename__ = 'users'
     __table_args__ = (
-        CheckConstraint("role IN ('student', 'faculty')", name='ck_users_role'),
+        CheckConstraint("role IN ('student', 'faculty', 'admin')", name='ck_users_role'),
     )
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     full_name: Mapped[str] = mapped_column(String(120))

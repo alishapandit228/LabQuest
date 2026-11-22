@@ -1,5 +1,8 @@
 from unittest.mock import Mock, patch
 from uuid import uuid4
+from datetime import timedelta
+from app.services.sessions import now,digest
+from app.models.mvp import RefreshSession
 
 import pytest
 from alembic import command
@@ -37,7 +40,10 @@ def classroom_api():
         for name, role in [('owner', 'faculty'), ('other', 'faculty'), ('student', 'student'), ('stranger', 'student')]:
             user = User(id=uuid4(), full_name=name, email=f'{name}@example.edu', password_hash='not-used-for-fixture-login', role=role)
             db.add(user)
-            identities[name] = {'id': user.id, 'headers': {'Authorization': f'Bearer {create_access_token(user.id, settings)}'}}
+            db.flush()
+            session=RefreshSession(id=uuid4(),user_id=user.id,family_id=uuid4(),token_hash=digest(str(uuid4())),expires_at=now()+timedelta(days=14),revoked=False)
+            db.add(session)
+            identities[name] = {'id': user.id, 'headers': {'Authorization': f'Bearer {create_access_token(user.id, settings,session.id)}'}}
         db.commit()
     with TestClient(app) as client:
         yield client, identities, engine
