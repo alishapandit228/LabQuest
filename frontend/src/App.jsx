@@ -7,6 +7,7 @@ import ProgressPage from './pages/ProgressPage'
 import AttendancePage from './pages/AttendancePage'
 import CodingWorkspacePage from './pages/CodingWorkspacePage'
 import PreviewProvider from './context/PreviewProvider'
+import { usePreviewRole } from './context/PreviewContext'
 import Sidebar from './components/layout/Sidebar'
 import Header from './components/layout/Header'
 import Dashboard from './components/dashboard/Dashboard'
@@ -20,6 +21,11 @@ function RouteFocus() {
     document.querySelector('main')?.focus()
   }, [pathname])
   return null
+}
+
+function RequireLogin({ children }) {
+  const { user } = usePreviewRole()
+  return user ? children : <Navigate to="/login" replace />
 }
 
 function WorkspacePreview({ children }) {
@@ -45,16 +51,16 @@ export default function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-          <Route path="/dashboard" element={<WorkspacePreview><Dashboard /></WorkspacePreview>} />
-          <Route path="/classrooms" element={<WorkspacePreview><ClassroomsPage /></WorkspacePreview>} />
-          <Route path="/classrooms/:classroomId" element={<WorkspacePreview><ClassroomDetailPage /></WorkspacePreview>} />
-          <Route path="/weekly-programs" element={<WorkspacePreview><WeeklyProgramsPage /></WorkspacePreview>} />
-          <Route path="/weekly-programs/:programId" element={<WorkspacePreview><ProgramDetailPage /></WorkspacePreview>} />
-          <Route path="/workspace/:programId" element={<WorkspacePreview><CodingWorkspacePage /></WorkspacePreview>} />
-          <Route path="/attendance" element={<WorkspacePreview><AttendancePage /></WorkspacePreview>} />
-          <Route path="/progress" element={<WorkspacePreview><ProgressPage /></WorkspacePreview>} />
-          <Route path="/integrity" element={<WorkspacePreview><IntegrityPage /></WorkspacePreview>} />
-          <Route path="/integrity/:reviewId" element={<WorkspacePreview><IntegrityDetailPage /></WorkspacePreview>} />
+          <Route path="/dashboard" element={<RequireLogin><WorkspacePreview><Dashboard /></WorkspacePreview></RequireLogin>} />
+          <Route path="/classrooms" element={<RequireLogin><WorkspacePreview><ClassroomsPage /></WorkspacePreview></RequireLogin>} />
+          <Route path="/classrooms/:classroomId" element={<RequireLogin><WorkspacePreview><ClassroomDetailPage /></WorkspacePreview></RequireLogin>} />
+          <Route path="/weekly-programs" element={<RequireLogin><WorkspacePreview><WeeklyProgramsPage /></WorkspacePreview></RequireLogin>} />
+          <Route path="/weekly-programs/:programId" element={<RequireLogin><WorkspacePreview><ProgramDetailPage /></WorkspacePreview></RequireLogin>} />
+          <Route path="/workspace/:programId" element={<RequireLogin><WorkspacePreview><CodingWorkspacePage /></WorkspacePreview></RequireLogin>} />
+          <Route path="/attendance" element={<RequireLogin><WorkspacePreview><AttendancePage /></WorkspacePreview></RequireLogin>} />
+          <Route path="/progress" element={<RequireLogin><WorkspacePreview><ProgressPage /></WorkspacePreview></RequireLogin>} />
+          <Route path="/integrity" element={<RequireLogin><WorkspacePreview><IntegrityPage /></WorkspacePreview></RequireLogin>} />
+          <Route path="/integrity/:reviewId" element={<RequireLogin><WorkspacePreview><IntegrityDetailPage /></WorkspacePreview></RequireLogin>} />
           <Route path="*" element={<Navigate to="/login" replace />} />
         </Routes>
       </PreviewProvider>
