@@ -1,59 +1,133 @@
-// Centralized LabQuest API transport. Authentication is integrated in a later step.
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8001/api/v1').replace(/\/$/, '')
-
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || "/api/v1").replace(
+  /\/$/,
+  "",
+);
+let accessToken = null;
+let onSession = () => {};
+let refreshing = null;
+export function configureSession(callback) {
+  onSession = callback;
+}
+export function setAccessToken(token) {
+  accessToken = token;
+}
+export function csrfToken() {
+  return (
+    document.cookie
+      .split("; ")
+      .find((item) => item.startsWith("labquest_csrf="))
+      ?.split("=")
+      .slice(1)
+      .join("=") || ""
+  );
+}
 export class ApiError extends Error {
   constructor(status, message) {
-    super(message)
-    this.name = 'ApiError'
-    this.status = status
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
   }
 }
-
-export async function apiRequest(path, { token, body, ...options } = {}) {
-  const headers = new Headers(options.headers)
-  headers.set('Accept', 'application/json')
-  if (body !== undefined) headers.set('Content-Type', 'application/json')
-  if (token) headers.set('Authorization', `Bearer ${token}`)
-  let response
+export async function refreshSession() {
+  if (!refreshing)
+    refreshing = apiRequest("/auth/refresh", {
+      method: "POST",
+      skipRefresh: true,
+    })
+      .then((result) => {
+        accessToken = result.access_token;
+        onSession(accessToken);
+        return accessToken;
+      })
+      .catch((error) => {
+        accessToken = null;
+        onSession(null);
+        throw error;
+      })
+      .finally(() => {
+        refreshing = null;
+      });
+  return refreshing;
+}
+export async function apiRequest(
+  path,
+  { token, body, skipRefresh = false, ...options } = {},
+) {
+  const headers = new Headers(options.headers);
+  headers.set("Accept", "application/json");
+  if (body !== undefined) headers.set("Content-Type", "application/json");
+  const bearer = token || accessToken;
+  if (bearer) headers.set("Authorization", `Bearer ${bearer}`);
+  if (["POST", "PUT", "PATCH", "DELETE"].includes(options.method))
+    headers.set("X-CSRF-Token", csrfToken());
+  let response;
   try {
-    response = await fetch(`${API_BASE}${path.startsWith('/') ? path : `/${path}`}`, {
+    response = await fetch(`${API_BASE}${path}`, {
       ...options,
       headers,
+      credentials: "include",
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-    })
+    });
   } catch {
-    throw new ApiError(0, 'Unable to connect to LabQuest API. Check that the backend is running.')
+    throw new ApiError(
+      0,
+      "Unable to connect to LabQuest. Check your connection and try again.",
+    );
   }
-  const data = response.status === 204 ? null : await response.json().catch(() => null)
+  if (response.status === 401 && !skipRefresh && !path.startsWith("/auth/")) {
+    const renewed = await refreshSession();
+    return apiRequest(path, {
+      ...options,
+      token: renewed,
+      body,
+      skipRefresh: true,
+    });
+  }
+  const data =
+    response.status === 204 ? null : await response.json().catch(() => null);
   if (!response.ok) {
-    const message = typeof data?.detail === 'string'
-      ? data.detail
-      : response.status === 401 ? 'Your session is invalid or has expired.'
-        : response.status === 403 ? 'You do not have permission to perform this action.'
-          : `Request failed (HTTP ${response.status}).`
-    throw new ApiError(response.status, message)
+    const detail =
+      typeof data?.detail === "string"
+        ? data.detail
+        : Array.isArray(data?.detail)
+          ? data.detail
+              .map((e) =>
+                typeof e === "string"
+                  ? e
+                  : `${e.loc?.slice(1).join(".") || "Request"}: ${e.msg}`,
+              )
+              .join("; ")
+          : `Request failed (${response.status})`;
+    throw new ApiError(response.status, detail);
   }
-  return data
+  return data;
 }
-
+export const api = (path, options) => apiRequest(path, options);
 export const authApi = {
-  login: (email, password) => apiRequest('/auth/login', { method: 'POST', body: { email, password } }),
-  register: (user) => apiRequest('/auth/register', { method: 'POST', body: user }),
-  me: (token) => apiRequest('/auth/me', { token }),
-}
-
+  login: (email, password) =>
+    apiRequest("/auth/login", {
+      method: "POST",
+      body: { email, password },
+      skipRefresh: true,
+    }),
+  register: (body) =>
+    apiRequest("/auth/register", { method: "POST", body, skipRefresh: true }),
+  me: (token) => apiRequest("/auth/me", { token }),
+};
 export const classroomApi = {
-  list: (token) => apiRequest('/classrooms', { token }),
-  get: (token, id) => apiRequest(`/classrooms/${encodeURIComponent(id)}`, { token }),
-  create: (token, data) => apiRequest('/classrooms', { method: 'POST', token, body: data }),
-  join: (token, joinCode) => apiRequest('/classrooms/join', { method: 'POST', token, body: { join_code: joinCode } }),
-  students: (token, id) => apiRequest(`/classrooms/${encodeURIComponent(id)}/students`, { token }),
-  assignments: (token, id) => apiRequest(`/classrooms/${encodeURIComponent(id)}/assignments`, { token }),
-}
-
+  list: () => api("/classrooms"),
+  get: (_, id) => api(`/classrooms/${id}`),
+  create: (_, body) => api("/classrooms", { method: "POST", body }),
+  join: (_, join_code) =>
+    api("/classrooms/join", { method: "POST", body: { join_code } }),
+  students: (_, id) => api(`/classrooms/${id}/students`),
+  assignments: (_, id) => api(`/classrooms/${id}/assignments`),
+};
 export const assignmentApi = {
-  get: (token, id) => apiRequest(`/assignments/${encodeURIComponent(id)}`, { token }),
-  create: (token, classroomId, data) => apiRequest(`/classrooms/${encodeURIComponent(classroomId)}/assignments`, { method: 'POST', token, body: data }),
-  addProgram: (token, assignmentId, data) => apiRequest(`/assignments/${encodeURIComponent(assignmentId)}/programs`, { method: 'POST', token, body: data }),
-  publish: (token, id) => apiRequest(`/assignments/${encodeURIComponent(id)}/publish`, { method: 'POST', token }),
-}
+  get: (_, id) => api(`/assignments/${id}`),
+  create: (_, id, body) =>
+    api(`/classrooms/${id}/assignments`, { method: "POST", body }),
+  addProgram: (_, id, body) =>
+    api(`/assignments/${id}/programs`, { method: "POST", body }),
+  publish: (_, id) => api(`/assignments/${id}/publish`, { method: "POST" }),
+};

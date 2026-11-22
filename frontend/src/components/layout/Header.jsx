@@ -1,7 +1,9 @@
+import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { usePreviewRole } from '../../context/PreviewContext'
 
 export default function Header() {
+  const [error,setError]=useState('')
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const { user, logout } = usePreviewRole()
@@ -15,7 +17,8 @@ export default function Header() {
       <div className="flex items-center gap-3" aria-label="Signed in user">
         <span aria-hidden="true" className="grid size-10 place-items-center rounded-full border border-primary/40 bg-primary/15 text-sm font-semibold text-violet-200">LQ</span>
         <div><p className="text-sm font-medium">{user?.full_name || "Your profile"}</p><p className="text-xs text-slate-400">{user?.role || ""}</p></div>
-        <button type="button" onClick={() => { logout(); navigate("/login", { replace: true }) }} className="rounded-lg border border-white/20 px-3 py-2 text-sm hover:bg-white/10">Sign out</button>
+        {error&&<p role="alert" className="text-xs text-rose-300">{error}</p>}
+        <button type="button" onClick={async () => { try { await logout(); navigate("/login", { replace: true }) } catch(e) { setError(e.message) } }} className="rounded-lg border border-white/20 px-3 py-2 text-sm hover:bg-white/10">Sign out</button>
       </div>
     </header>
   )

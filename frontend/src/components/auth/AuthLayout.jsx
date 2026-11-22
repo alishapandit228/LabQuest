@@ -15,12 +15,10 @@ export default function AuthLayout({ title, description, children }) {
       </aside>
       <main id="auth-main" tabIndex={-1} className="flex items-center justify-center px-6 py-10 sm:px-12 lg:py-16">
         <div className="w-full max-w-md">
-          <p className="text-xs font-medium tracking-widest text-violet-300 uppercase">Account access · UI preview</p>
+          <p className="text-xs font-medium tracking-widest text-violet-300 uppercase">Account access</p>
           <h1 className="mt-3 text-3xl font-bold tracking-tight">{title}</h1>
           <p className="mt-3 text-sm leading-6 text-slate-400">{description}</p>
-          <p id="backend-notice" className="my-6 rounded-xl border border-primary/30 bg-primary/10 p-4 text-sm leading-6 text-violet-200">Form submission is unavailable until backend integration. No account, email, or password changes will be made. Use sample details to explore this preview.</p>
           {children}
-          <Link to="/dashboard" className="mt-8 block text-center text-sm text-violet-300 underline underline-offset-4">Explore the dashboard preview</Link>
         </div>
       </main>
     </div>

@@ -10,5 +10,5 @@ export function RegisterPage() {
 }
 
 export function ForgotPasswordPage() {
-  return <AuthLayout title="Forgot your password?" description="Preview the reset-request form using your college email."><AuthForm mode="reset" /></AuthLayout>
+  return <AuthLayout title="Forgot your password?" description="Request a password recovery link for your college email."><AuthForm mode="reset" /></AuthLayout>
 }

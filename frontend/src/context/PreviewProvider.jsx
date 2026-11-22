@@ -1,33 +1,92 @@
-import { useState } from 'react'
-import { authApi } from '../api/client'
-import { PreviewContext } from './PreviewContext'
+import { useEffect, useState } from "react";
+import {
+  api,
+  authApi,
+  configureSession,
+  csrfToken,
+  refreshSession,
+  setAccessToken,
+} from "../api/client";
+import { PreviewContext } from "./PreviewContext";
 
-// Keep the access token in memory only; refreshing the page requires login again.
-// This avoids exposing a bearer token through localStorage.
+function clearLocalDrafts() {
+  try {
+    for (const key of Object.keys(localStorage))
+      if (key.startsWith("labquest:draft:")) localStorage.removeItem(key);
+  } catch {
+    /* Storage may be unavailable. */
+  }
+}
 export default function PreviewProvider({ children }) {
-  const [user, setUser] = useState(null)
-  const [token, setToken] = useState(null)
-  const [previewRole, setPreviewRole] = useState('student')
-
+  const [user, setUser] = useState(null);
+  const [token, setToken] = useState(null);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    let mounted = true;
+    configureSession((value) => {
+      if (mounted) {
+        setToken(value);
+        if (!value) {
+          clearLocalDrafts();
+          setUser(null);
+        }
+      }
+    });
+    async function restore() {
+      try {
+        if (csrfToken()) {
+          const value = await refreshSession();
+          const profile = await authApi.me(value);
+          if (mounted) {
+            setToken(value);
+            setUser(profile);
+          }
+        }
+      } catch {
+        if (mounted) {
+          clearLocalDrafts();
+          setAccessToken(null);
+          setToken(null);
+          setUser(null);
+        }
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    }
+    restore();
+    return () => {
+      mounted = false;
+      configureSession(() => {});
+    };
+  }, []);
   async function login(email, password) {
-    const result = await authApi.login(email, password)
-    const profile = await authApi.me(result.access_token)
-    setUser(profile)
-    setToken(result.access_token)
-    return profile
+    const result = await authApi.login(email, password);
+    setAccessToken(result.access_token);
+    const profile = await authApi.me(result.access_token);
+    setToken(result.access_token);
+    setUser(profile);
+    return profile;
   }
-
-  function logout() {
-    setUser(null)
-    setToken(null)
+  async function logout() {
+    await api("/auth/logout", { method: "POST", skipRefresh: true });
+    clearLocalDrafts();
+    setAccessToken(null);
+    setToken(null);
+    setUser(null);
   }
-
-  // Legacy preview pages use this hook; their role switch never grants API permissions.
-  const role = user?.role ?? previewRole
-  const setRole = user ? () => {} : setPreviewRole
   return (
-    <PreviewContext.Provider value={{ user, token, login, logout, role, setRole }}>
+    <PreviewContext.Provider
+      value={{
+        user,
+        token,
+        loading,
+        login,
+        logout,
+        role: user?.role,
+        setRole: () => {},
+      }}
+    >
       {children}
     </PreviewContext.Provider>
-  )
+  );
 }
