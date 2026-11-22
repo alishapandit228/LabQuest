@@ -13,3 +13,7 @@ coverage/
 # Logs and local system files
 *.log
 .DS_Store
+
+# Browser test artifacts
+frontend/test-results/
+frontend/playwright-report/

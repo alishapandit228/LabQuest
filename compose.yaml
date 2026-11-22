@@ -1,0 +1,120 @@
+name: labquest
+x-runtime-environment: &runtime_environment
+  DATABASE_URL: postgresql+psycopg://labquest_app:${APP_DB_PASSWORD}@db:5432/${POSTGRES_DB:-labquest}
+  JWT_SECRET: ${JWT_SECRET:?Generate a signing secret in .env}
+  APP_ENV: ${APP_ENV:-production}
+  PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:8080}
+  CORS_ORIGINS: ${PUBLIC_ORIGIN:-http://localhost:8080}
+  COOKIE_SECURE: ${COOKIE_SECURE:-true}
+  SMTP_HOST: ${SMTP_HOST:-}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_USER: ${SMTP_USER:-}
+  SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+  SMTP_SENDER: ${SMTP_SENDER:-}
+services:
+  sandbox-image:
+    build: sandbox
+    image: labquest-sandbox:local
+    entrypoint: [python, -c, "print('Sandbox image ready')"]
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+  backend-tests:
+    profiles: [tests]
+    build:
+      context: backend
+      target: test
+    network_mode: none
+  db:
+    build: deploy/postgres
+    image: labquest-postgres:local
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: ${POSTGRES_DB:-labquest}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Generate a database administrator password in .env}
+      MIGRATION_DB_PASSWORD: ${MIGRATION_DB_PASSWORD:?Generate a migration role password}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Generate an application role password}
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U postgres]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+    networks: [private]
+  migrate:
+    build:
+      context: backend
+      target: api
+    environment:
+      <<: *runtime_environment
+      DATABASE_URL: postgresql+psycopg://labquest_owner:${MIGRATION_DB_PASSWORD}@db:5432/${POSTGRES_DB:-labquest}
+    command: [python, -m, app.migrate]
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [private]
+  api:
+    build:
+      context: backend
+      target: api
+    environment: *runtime_environment
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/ready')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    networks: [private, outbound]
+  worker:
+    build:
+      context: backend
+      target: worker
+    environment:
+      <<: *runtime_environment
+      SANDBOX_IMAGE: labquest-sandbox:local
+    volumes:
+      - ${DOCKER_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock
+    # Only this trusted worker has Docker access. API and sandboxes never receive the socket.
+    group_add: ["${DOCKER_GID:-0}"]
+    depends_on:
+      sandbox-image:
+        condition: service_completed_successfully
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: [CMD, python, -m, app.check_runtime]
+      interval: 30s
+      timeout: 10s
+      retries: 2
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    networks: [private, outbound]
+  frontend:
+    build: frontend
+    ports: ["${BIND_ADDRESS:-127.0.0.1}:${WEB_PORT:-8080}:8080"]
+    depends_on:
+      api:
+        condition: service_healthy
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    networks: [private, outbound]
+volumes:
+  postgres_data:
+networks:
+  private:
+    internal: true
+  outbound: {}
