@@ -1,3 +1,5 @@
+> Current integrated MVP setup, auth, execution and deployment documentation is in [the root README](../README.md) and [docs](../docs/SETUP.md). The phase notes below describe the earlier backend milestones; current OpenAPI and docs/API.md take precedence.
+
 # LabQuest backend foundation
 
 Backend foundation and authentication: FastAPI, synchronous SQLAlchemy 2, Psycopg 3, PostgreSQL,
