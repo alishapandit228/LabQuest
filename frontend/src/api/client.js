@@ -29,24 +29,32 @@ export class ApiError extends Error {
   }
 }
 export async function refreshSession() {
-  if (!refreshing)
-    refreshing = apiRequest("/auth/refresh", {
-      method: "POST",
-      skipRefresh: true,
-    })
-      .then((result) => {
-        accessToken = result.access_token;
-        onSession(accessToken);
-        return accessToken;
-      })
-      .catch((error) => {
+  if (!refreshing) {
+    const renew = async () => {
+      const result = await apiRequest("/auth/refresh", {
+        method: "POST",
+        skipRefresh: true,
+      });
+      // Validate/update the account before retrying any original request.
+      await onSession(result.access_token);
+      accessToken = result.access_token;
+      return accessToken;
+    };
+    // Serialize rotating-cookie refreshes across same-origin tabs as well.
+    refreshing = (
+      typeof navigator !== "undefined" && navigator.locks
+        ? navigator.locks.request("labquest-refresh", renew)
+        : renew()
+    )
+      .catch(async (error) => {
         accessToken = null;
-        onSession(null);
+        await onSession(null);
         throw error;
       })
       .finally(() => {
         refreshing = null;
       });
+  }
   return refreshing;
 }
 export async function apiRequest(
