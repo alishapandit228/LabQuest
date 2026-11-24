@@ -25,6 +25,7 @@ The bootstrap command prompts for the first administrator's details and password
 
 Docker Compose applies migrations before starting the API and worker. Existing data lives in a named PostgreSQL volume. Do not use `down -v` to upgrade or troubleshoot an existing installation.
 
+- [Continue the existing Windows installation](docs/REMAINING_SETUP.md)
 - [Local setup and verification](docs/SETUP.md)
 - [VPS deployment, upgrades and backups](docs/DEPLOYMENT.md)
 - [API endpoints and examples](docs/API.md)

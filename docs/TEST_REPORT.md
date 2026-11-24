@@ -1,6 +1,6 @@
 # Validation report and completion checklist
 
-Validation date: 22 November 2026. Existing main was inspected and fast-forwarded to `4ef4679` before implementation. Earlier frontend architecture and Alembic revisions 0001–0004 were preserved; live routes now use integrated APIs instead of mock data. No public deployment was performed.
+Initial validation: 22 November 2026. Follow-up fixes and validation: 24 November 2026. Existing main was inspected and fast-forwarded to `4ef4679` before implementation. Earlier frontend architecture and Alembic revisions 0001–0004 were preserved; live routes now use integrated APIs instead of mock data. No public deployment was performed.
 
 ## Executed checks
 
@@ -15,13 +15,15 @@ Validation date: 22 November 2026. Existing main was inspected and fast-forwarde
 | Vite production build | Passed |
 | npm audit | Zero vulnerabilities |
 | pip-audit runtime requirements | No known vulnerabilities found |
-| Chromium portal E2E | Passed against Compose with PostgreSQL and real APIs, using the execution-unavailable branch |
+| Chromium E2E | 4 passed against Compose: portal workflow, account switch with and without cross-tab signaling, concurrent refresh/logout; execution-unavailable branch |
+| Disposable PostgreSQL backup/restore | Passed: restored core table counts and migration revision match the source; original database preserved |
+| Sandbox image build | Passed with HTTPS repositories, bounded timeouts and temporary cloud CA trust; compiler tools installed, UID 1000 |
 | Runtime database privilege check | API is non-superuser, not owner-role member, cannot CREATE in public schema or access alembic_version |
 | Docker Compose images/startup | Built and started DB, migrations, API, worker and frontend; sandbox image built |
 
 Default skips are eight opt-in live sandbox checks and one opt-in PostgreSQL check. The PostgreSQL test was run separately. The sandbox checks cannot pass securely on this cloud host: Docker reports CPU/memory/PID controls unsupported and an actual requested constrained container sees unconstrained/inherited cgroups. No workaround was added to run student code without limits. Worker health is intentionally unhealthy for execution here; the portal stays usable.
 
-This cloud intercepts dependency-registry TLS. Builds used a temporary local BuildKit secret containing the cloud CA bundle. No TLS verification was disabled, no certificate was committed, and the normal Dockerfiles use standard certificate validation. Windows/stock Docker Desktop must be tested separately.
+This cloud intercepts dependency-registry TLS. Builds used a temporary local BuildKit secret containing the cloud CA bundle. No TLS verification was disabled, no certificate was committed, and the normal Dockerfiles use standard certificate validation. The user has reported successful Windows portal startup and administrator/classroom use. Windows sandbox build/execution and stock Docker Desktop acceptance still require verification.
 
 ## Coverage
 
@@ -40,7 +42,7 @@ Historical frontend scripts test preview fixtures and are not used as acceptance
 - Secure live four-language execution and end-to-end grading require a host with delegated cgroup v2 controls. Run the live sandbox suite and `python scripts/run_e2e.py` there before declaring execution complete.
 - SMTP is optional and was not configured. Real recovery/invitation/notification delivery requires credentials and a delivery test. In-app notifications work independently.
 - PowerShell setup commands were reviewed, but this Linux cloud is not a Windows Docker Desktop acceptance environment.
-- Public DNS/TLS deployment, backup/restore rehearsal, load/concurrency benchmarks and independent penetration testing were not performed. No paid service was provisioned.
+- Public DNS/TLS deployment, production backup/restore rehearsal, load benchmarks and independent penetration testing were not performed. No paid service was provisioned.
 
 ## Feature checklist
 
@@ -56,5 +58,7 @@ Historical frontend scripts test preview fixtures and are not used as acceptance
 - [ ] Real SMTP delivery accepted with operator credentials.
 - [x] PostgreSQL migrations, least-privilege runtime role, Docker Compose, CI, setup/deployment/security documentation.
 - [ ] Target Windows/VPS operational acceptance, TLS and backup/restore verification.
+
+Follow-up regression tests reproduce the shared-cookie role mismatch and verify that changing accounts invalidates stale tabs immediately, that the fallback refresh path never retries a request as a different user, and that concurrent refreshes and logout coordinate across tabs. A disposable PostgreSQL pg_dump/pg_restore rehearsal compares users, classrooms, assignments, programs, submissions, attendance counts and Alembic revision in a separate generated database; it does not replace operator disaster-recovery testing.
 
 The MVP is integrated and delivered for further acceptance, but the complete definition of done is **not yet met** because enforced live execution/grading and external operational checks remain blocked or unverified. No preview success is substituted for these checks.

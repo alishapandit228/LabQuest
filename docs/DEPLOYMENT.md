@@ -46,7 +46,7 @@ docker compose cp db:/tmp/labquest.dump ./backups/labquest.dump
 docker compose exec -T db rm /tmp/labquest.dump
 ```
 
-Encrypt and copy backups off-host, restrict access and define retention. They contain academic source, scores and personal information. Perform restores into a separate private database and verify migrations/application data before considering backups reliable. Restore procedure and disaster recovery must be rehearsed by the operator; no real backup/restore exercise was performed here.
+Encrypt and copy backups off-host, restrict access and define retention. They contain academic source, scores and personal information. Perform restores into a separate private database and verify migrations/application data before considering backups reliable. Restore procedure and disaster recovery must be rehearsed by the operator; the disposable E2E database has an automated dump/restore check, but no production recovery rehearsal was performed here.
 
 ## Monitoring
 

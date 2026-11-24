@@ -152,6 +152,80 @@ subprocess.run(
     env=env,
     check=True,
 )
+# Verify a logical backup on this disposable test database only. Never restore
+# over the source database or another installation's data.
+backup_id = secrets.token_hex(8)
+restore_database = "labquest_restore_" + backup_id
+backup_file = "/tmp/labquest-e2e-" + backup_id + ".dump"
+snapshot_query = (
+    "SELECT json_build_array("
+    + ",".join(
+        f"(SELECT count(*) FROM {table})"
+        for table in [
+            "users",
+            "classrooms",
+            "assignments",
+            "programs",
+            "submissions",
+            "attendance",
+        ]
+    )
+    + ",(SELECT version_num FROM alembic_version))"
+)
+
+
+def database_command(*command):
+    return (
+        subprocess.check_output(
+            compose + ["exec", "-T", "db", *command], cwd=root, env=env
+        )
+        .decode()
+        .strip()
+    )
+
+
+restore_created = False
+try:
+    database_command(
+        "pg_dump",
+        "-U",
+        "postgres",
+        "-d",
+        values["POSTGRES_DB"],
+        "-Fc",
+        "-f",
+        backup_file,
+    )
+    expected = database_command(
+        "psql", "-U", "postgres", "-d", values["POSTGRES_DB"], "-Atqc", snapshot_query
+    )
+    database_command("createdb", "-U", "postgres", restore_database)
+    restore_created = True
+    database_command(
+        "pg_restore",
+        "-U",
+        "postgres",
+        "-d",
+        restore_database,
+        "--no-owner",
+        "--no-privileges",
+        "--exit-on-error",
+        backup_file,
+    )
+    restored = database_command(
+        "psql", "-U", "postgres", "-d", restore_database, "-Atqc", snapshot_query
+    )
+    if restored != expected:
+        raise SystemExit("Backup restore verification did not match the test database")
+    print(
+        "Disposable PostgreSQL backup/restore verified: core row counts and migration revision match."
+    )
+finally:
+    # Both names are generated above; source database/volume is never removed.
+    if restore_created:
+        database_command("dropdb", "-U", "postgres", restore_database)
+    database_command("rm", "-f", backup_file)
+
 print(
     "Grading acceptance verified."
     if supported

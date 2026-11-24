@@ -36,4 +36,4 @@ Drafts/source and bounded code snapshots are sensitive academic records stored i
 
 PostgreSQL is private, with a migration owner and a separate non-owner DML application role. The API cannot change schema or read/write alembic_version. Credentials and volumes must remain private. Keep encrypted, access-controlled backups and verify restores. No secrets/default admin passwords are committed. Containers download dependencies from public registries at build time; dependency audits are automated but are not a penetration test.
 
-No public deployment was performed. TLS, DNS, SMTP delivery, backups/restores, load capacity, Windows execution acceptance and external security review remain operator acceptance tasks.
+No public deployment was performed. TLS, DNS, SMTP delivery, production restore rehearsals, load capacity, Windows execution acceptance and external security review remain operator acceptance tasks.

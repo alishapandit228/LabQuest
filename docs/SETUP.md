@@ -62,7 +62,7 @@ cd ..
 python scripts/run_e2e.py
 ```
 
-The E2E runner creates a separate `labquest-e2e` Compose project, `.env.e2e` and `labquest_e2e` database on port 58080. It never resets existing volumes. Its test-only administrator is restricted to a database ending `_e2e`; do not point it at production. It intentionally fails full acceptance if resource limits are unsupported. `--verify-fail-closed` verifies only the safe execution-unavailable branch and does not bypass isolation. SMTP delivery is not exercised by this test.
+The E2E runner creates a separate `labquest-e2e` Compose project, `.env.e2e` and `labquest_e2e` database on port 58080. It never resets existing volumes. After browser checks, it also dumps the disposable database and restores it into a uniquely named temporary database, comparing core row counts and the Alembic revision before removing only that temporary database and dump. It never restores over the source. Its test-only administrator is restricted to a database ending `_e2e`; do not point it at production. It intentionally fails full acceptance if resource limits are unsupported. `--verify-fail-closed` verifies only the safe execution-unavailable branch and does not bypass isolation. SMTP delivery is not exercised by this test.
 
 Set `LABQUEST_MIGRATION_URL` to a disposable PostgreSQL connection URL to enable `pytest tests/test_migrations_postgres.py`. This test uses a random schema inside a rolled-back transaction and checks preservation of an existing user through upgrade/downgrade/upgrade. Never run destructive historical downgrade commands against live data.
 
