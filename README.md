@@ -1,4 +1,4 @@
-## LabQuest
+# LabQuest
 
 LabQuest is a college programming lab platform built with React, Vite, Tailwind CSS, Monaco, FastAPI, SQLAlchemy and PostgreSQL. Students join classrooms, work on published assignments, attend active lab sessions and track results. Faculty manage questions, private tests, sessions and manual integrity reviews. Administrators provision faculty and manage accounts.
 
